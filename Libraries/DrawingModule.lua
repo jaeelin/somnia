@@ -1,4 +1,3 @@
-
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 
@@ -17,6 +16,7 @@ function DrawingModule.new(Config: {any}?)
 
 	self.Enabled = false
 	
+	self.Players = Config.Players ~= false
 	self.NPCFolder = Config.NPCFolder
 
     self.Box = Config.Box or false
@@ -769,18 +769,20 @@ function DrawingModule:Enable()
 
 	self.Enabled = true
 
-	for _, Target in ipairs(Players:GetPlayers()) do
-		self:Setup(Target)
+	if self.Players ~= false then
+		for _, Target in ipairs(Players:GetPlayers()) do
+			self:Setup(Target)
+		end
+
+		table.insert(self.Connections, Players.PlayerAdded:Connect(function(Target)
+			self:Setup(Target)
+		end))
+
+		table.insert(self.Connections, Players.PlayerRemoving:Connect(function(Target)
+			self.ActiveTargets[Target] = nil
+			self:Cleanup(Target)
+		end))
 	end
-
-	table.insert(self.Connections, Players.PlayerAdded:Connect(function(Target)
-		self:Setup(Target)
-	end))
-
-	table.insert(self.Connections, Players.PlayerRemoving:Connect(function(Target)
-		self.ActiveTargets[Target] = nil
-		self:Cleanup(Target)
-	end))
 
 	local NPCFolder = self.NPCFolder
 
