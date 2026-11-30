@@ -516,7 +516,7 @@ function DrawingModule:DrawArrows(Target: Player, Character: Model, Color: Color
         return
     end
 
-    local Root = Character:FindFirstChild("HumanoidRootPart")
+	local Root = Character:FindFirstChild("HumanoidRootPart") or Character:FindFirstChild("Torso")
 
     if not Root then
         self:HideTable(self.ArrowDrawings, Target)
@@ -619,82 +619,93 @@ function DrawingModule:DrawChams(Target: Player, Character: Model, Color: Color3
     Highlight.Enabled = true
 end
 
-function DrawingModule:Update(Target: Player)
-    local Camera = self:GetCamera()
 
-    if not Camera then
-        self:Hide(Target)
-        return
-    end
+function DrawingModule:Update(Target: Instance)
+	local Camera = self:GetCamera()
+
+	if not Camera then
+		self:Hide(Target)
+		return
+	end
 
 	local Character = self:GetCharacter(Target)
 
-    if not Character or not Character.Parent then
-        self:Cleanup(Target)
-        return
-    end
+	if not Character or not Character.Parent then
+		self:Cleanup(Target)
+		return
+	end
 
-    local Root = Character:FindFirstChild("HumanoidRootPart")
-    local Humanoid = Character:FindFirstChildWhichIsA("Humanoid")
+	local Root = Character:FindFirstChild("HumanoidRootPart")
+		or Character:FindFirstChild("Torso")
 
-    if not Root or not Humanoid or Humanoid.Health <= 0 then
-        self:Cleanup(Target)
-        return
-    end
+	if not Root or not Root:IsA("BasePart") then
+		self:Hide(Target)
+		return
+	end
 
+	local Humanoid = Character:FindFirstChildWhichIsA("Humanoid")
 	local LocalCharacter = LocalPlayer.Character
-	local LocalRoot = LocalCharacter and LocalCharacter:FindFirstChild("HumanoidRootPart")
+	local LocalRoot = LocalCharacter and (
+		LocalCharacter:FindFirstChild("HumanoidRootPart")
+			or LocalCharacter:FindFirstChild("Torso")
+	)
 
 	local Distance = math.floor(
 		((LocalRoot and LocalRoot.Position or Camera.CFrame.Position) - Root.Position).Magnitude
 	)
 
-    if self.MaxDistance > 0 and Distance > self.MaxDistance then
-        self:Hide(Target)
+	if self.MaxDistance > 0 and Distance > self.MaxDistance then
+		self:Hide(Target)
 
-        local Highlight = self.ChamDrawings[Target]
+		local Highlight = self.ChamDrawings[Target]
 
-        if Highlight then
-            Highlight.Enabled = false
-        end
+		if Highlight then
+			Highlight.Enabled = false
+		end
 
-        return
-    end
+		return
+	end
 
-    local Color = self:GetColor(Target)
+	local Color = self:GetColor(Target)
+	local Position, Width, Height = self:GetBounds(Character, Camera)
 
-    local Position, Width, Height = self:GetBounds(Character, Camera)
+	if not Position then
+		self:Hide(Target)
+		self:DrawArrows(Target, Character, Color, Camera)
+		return
+	end
 
-    if not Position then
-        self:Hide(Target)
-        self:DrawArrows(Target, Character, Color, Camera)
-        return
-    end
+	local Viewport = Camera.ViewportSize
 
-    local Viewport = Camera.ViewportSize
+	local OnScreen =
+		Position.X + Width / 2 > 0
+		and Position.X - Width / 2 < Viewport.X
+		and Position.Y + Height / 2 > 0
+		and Position.Y - Height / 2 < Viewport.Y
 
-    local OnScreen =
-        Position.X + Width / 2 > 0
-        and Position.X - Width / 2 < Viewport.X
-        and Position.Y + Height / 2 > 0
-        and Position.Y - Height / 2 < Viewport.Y
+	if not OnScreen then
+		self:Hide(Target)
+		self:DrawArrows(Target, Character, Color, Camera)
+		self:DrawChams(Target, Character, Color)
+		return
+	end
 
-    if not OnScreen then
-        self:Hide(Target)
-        self:DrawArrows(Target, Character, Color, Camera)
-        self:DrawChams(Target, Character, Color)
-        return
-    end
+	self:HideTable(self.ArrowDrawings, Target)
 
-    self:HideTable(self.ArrowDrawings, Target)
+	self:DrawBox(Target, Position, Width, Height, Color)
 
-    self:DrawBox(Target, Position, Width, Height, Color)
-    self:DrawHealthBar(Target, Position, Width, Height, Humanoid)
-    self:DrawTracer(Target, Position, Color)
-    self:DrawName(Target, Position, Height, Distance, Color)
-    self:DrawSkeleton(Target, Character, Color, Camera)
-    self:DrawChams(Target, Character, Color)
+	if Humanoid then
+		self:DrawHealthBar(Target, Position, Width, Height, Humanoid)
+	else
+		self:HideTable(self.HealthBarDrawings, Target)
+	end
+
+	self:DrawTracer(Target, Position, Color)
+	self:DrawName(Target, Position, Height, Distance, Color)
+	self:DrawSkeleton(Target, Character, Color, Camera)
+	self:DrawChams(Target, Character, Color)
 end
+
 
 function DrawingModule:Setup(Target: Instance)
 	if typeof(Target) ~= "Instance" then
