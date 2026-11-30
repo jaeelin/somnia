@@ -18,6 +18,7 @@ function DrawingModule.new(Config: {any}?)
 	
 	self.Players = Config.Players ~= false
 	self.NPCFolder = Config.NPCFolder
+	self.Filter = Config.Filter
 
     self.Box = Config.Box or false
     self.HealthBar = Config.HealthBar or false
@@ -717,6 +718,10 @@ function DrawingModule:Setup(Target: Instance)
 	end
 
 	if not Target:IsA("Player") and not Target:IsA("Model") then
+		return
+	end
+
+	if self.Filter and not self.Filter(Target) then
 		return
 	end
 
