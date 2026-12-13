@@ -5,7 +5,7 @@ local LocalPlayer = Players.LocalPlayer
 
 local DrawingModule = {}
 DrawingModule.__index = DrawingModule
-DrawingModule.Version = "1.1.4"
+DrawingModule.Version = "1.1.5"
 
 local DefaultColor = Color3.fromRGB(255, 255, 255)
 
@@ -18,7 +18,7 @@ function DrawingModule.new(Config: {any}?)
 	
 	self.Players = Config.Players ~= false
 	self.NPCFolder = Config.NPCFolder
-	
+	self.GetTargets = Config.GetTargets
 	self.Filter = Config.Filter
 	self.GetName = Config.GetName
 
@@ -824,36 +824,24 @@ function DrawingModule:Enable()
 		end))
 	end
 
-	local NPCFolder = self.NPCFolder
-
-	if NPCFolder then
-		for _, NPC in ipairs(NPCFolder:GetChildren()) do
+	if self.GetTargets then
+		for _, Target in ipairs(self.GetTargets()) do
+			self:Setup(Target)
+		end
+	elseif self.NPCFolder then
+		for _, NPC in ipairs(self.NPCFolder:GetChildren()) do
 			if NPC:IsA("Model") then
 				self:Setup(NPC)
 			end
 		end
 
-		table.insert(self.Connections, NPCFolder.ChildAdded:Connect(function(Target)
-			if Target:IsA("Model") then
-				task.spawn(function()
-					for _ = 1, 20 do
-						if not self.Enabled or not Target.Parent then
-							return
-						end
-
-						self:Setup(Target)
-
-						if self.ActiveTargets[Target] then
-							return
-						end
-
-						task.wait(0.1)
-					end
-				end)
+		table.insert(self.Connections, self.NPCFolder.ChildAdded:Connect(function(NPC)
+			if NPC:IsA("Model") then
+				self:Setup(NPC)
 			end
 		end))
 
-		table.insert(self.Connections, NPCFolder.ChildRemoved:Connect(function(NPC)
+		table.insert(self.Connections, self.NPCFolder.ChildRemoved:Connect(function(NPC)
 			if NPC:IsA("Model") then
 				self.ActiveTargets[NPC] = nil
 				self:Cleanup(NPC)
@@ -864,6 +852,14 @@ function DrawingModule:Enable()
 	self.RenderConnection = RunService.RenderStepped:Connect(function()
 		if not self.Enabled then
 			return
+		end
+
+		if self.GetTargets then
+			for _, Target in ipairs(self.GetTargets()) do
+				if not self.ActiveTargets[Target] then
+					self:Setup(Target)
+				end
+			end
 		end
 
 		for Target in next, self.ActiveTargets do
