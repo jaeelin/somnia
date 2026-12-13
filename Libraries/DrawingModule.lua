@@ -5,7 +5,7 @@ local LocalPlayer = Players.LocalPlayer
 
 local DrawingModule = {}
 DrawingModule.__index = DrawingModule
-DrawingModule.Version = "1.1.2"
+DrawingModule.Version = "1.1.3"
 
 local DefaultColor = Color3.fromRGB(255, 255, 255)
 
@@ -732,6 +732,8 @@ function DrawingModule:Setup(Target: Instance)
 	end
 
 	if self.Filter and not self.Filter(Target) then
+		self.ActiveTargets[Target] = nil
+		self:Cleanup(Target)
 		return
 	end
 
@@ -786,6 +788,18 @@ function DrawingModule:Add(Target: Instance)
 	end
 
 	self:Setup(Target)
+end
+
+function DrawingModule:Refresh()
+	if not self.Enabled or not self.NPCFolder then
+		return
+	end
+
+	for _, Target in ipairs(self.NPCFolder:GetChildren()) do
+		if Target:IsA("Model") then
+			self:Setup(Target)
+		end
+	end
 end
 
 function DrawingModule:Enable()
