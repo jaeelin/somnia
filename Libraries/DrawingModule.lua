@@ -5,7 +5,7 @@ local LocalPlayer = Players.LocalPlayer
 
 local DrawingModule = {}
 DrawingModule.__index = DrawingModule
-DrawingModule.Version = "1.1.3"
+DrawingModule.Version = "1.1.4"
 
 local DefaultColor = Color3.fromRGB(255, 255, 255)
 
@@ -833,9 +833,23 @@ function DrawingModule:Enable()
 			end
 		end
 
-		table.insert(self.Connections, NPCFolder.ChildAdded:Connect(function(NPC)
-			if NPC:IsA("Model") then
-				self:Setup(NPC)
+		table.insert(self.Connections, NPCFolder.ChildAdded:Connect(function(Target)
+			if Target:IsA("Model") then
+				task.spawn(function()
+					for _ = 1, 20 do
+						if not self.Enabled or not Target.Parent then
+							return
+						end
+
+						self:Setup(Target)
+
+						if self.ActiveTargets[Target] then
+							return
+						end
+
+						task.wait(0.1)
+					end
+				end)
 			end
 		end))
 
