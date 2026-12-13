@@ -5,7 +5,7 @@ local LocalPlayer = Players.LocalPlayer
 
 local DrawingModule = {}
 DrawingModule.__index = DrawingModule
-DrawingModule.Version = "1.1.1"
+DrawingModule.Version = "1.1.2"
 
 local DefaultColor = Color3.fromRGB(255, 255, 255)
 
@@ -839,7 +839,12 @@ function DrawingModule:Enable()
 		end
 
 		for Target in next, self.ActiveTargets do
-			self:Update(Target)
+			if self.Filter and not self.Filter(Target) then
+				self.ActiveTargets[Target] = nil
+				self:Cleanup(Target)
+			else
+				self:Update(Target)
+			end
 		end
 	end)
 end
