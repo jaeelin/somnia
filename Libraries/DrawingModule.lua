@@ -5,7 +5,7 @@ local LocalPlayer = Players.LocalPlayer
 
 local DrawingModule = {}
 DrawingModule.__index = DrawingModule
-DrawingModule.Version = "1.1.0"
+DrawingModule.Version = "1.1.1"
 
 local DefaultColor = Color3.fromRGB(255, 255, 255)
 
@@ -18,7 +18,9 @@ function DrawingModule.new(Config: {any}?)
 	
 	self.Players = Config.Players ~= false
 	self.NPCFolder = Config.NPCFolder
+	
 	self.Filter = Config.Filter
+	self.GetName = Config.GetName
 
     self.Box = Config.Box or false
     self.HealthBar = Config.HealthBar or false
@@ -395,9 +397,17 @@ function DrawingModule:DrawName(Target: Player, Position: Vector2, Height: numbe
         self.NameDrawings[Target] = Name
     end
 
-	local Label = Target:IsA("Player")
-		and Target.DisplayName
-		or Target:GetAttribute("EntityLabel") or Target.Name
+	local Label
+
+	if self.GetName then
+		Label = self.GetName(Target)
+	end
+
+	if not Label then
+		Label = Target:IsA("Player")
+			and Target.DisplayName
+			or Target:GetAttribute("EntityLabel") or Target.Name
+	end
 
 	Name.Text = Label .. " [" .. Distance .. "m]"
     Name.Position = Vector2.new(
